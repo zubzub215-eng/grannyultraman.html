@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Ultraman Granny - Horror</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:black;color:white;font-family:Arial;user-select:none}
+#game{width:100%;max-width:800px;height:500px;margin:auto;background:#111;position:relative;overflow:hidden;border:3px solid red}
+.player{width:20px;height:20px;background:lime;position:absolute;z-index:2}
+.ultraman{width:30px;height:30px;background:red;position:absolute}
+.item{width:16px;height:16px;background:yellow;position:absolute}
+.bed{width:40px;height:30px;background:#444;position:absolute}
+.exit{width:40px;height:60px;background:blue;position:absolute}
+.hidden{opacity:0.2}
+.crouch{height:12px}
+#flashlight{
+  position:absolute;width:200px;height:200px;
+  background:radial-gradient(circle,rgba(255,255,200,.7),rgba(0,0,0,.9));
+  border-radius:50%;pointer-events:none;display:none;z-index:1
+}
+#jumpscare{
+  position:fixed;inset:0;background:black;
+  display:none;align-items:center;justify-content:center;z-index:99
+}
+#jumpscare div{
+  width:300px;height:300px;background:red;
+  animation:zoom .5s infinite alternate
+}
+@keyframes zoom{from{transform:scale(1)}to{transform:scale(1.2)}}
+
+#controls{display:grid;grid-template-columns:60px 60px 60px;gap:5px;justify-content:center;margin:8px}
+.btn{background:#333;color:white;font-size:18px;padding:15px;border-radius:10px;text-align:center}
+.action{display:flex;justify-content:center;gap:8px}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div id="flashlight"></div>
+  <div id="player" class="player"></div>
+  <div id="ultraman" class="ultraman"></div>
+  <div id="key" class="item" style="left:600px;top:100px"></div>
+  <div id="bed" class="bed" style="left:150px;top:320px"></div>
+  <div id="exit" class="exit" style="left:740px;top:200px"></div>
+</div>
+
+<div id="controls">
+  <div></div><div class="btn" ontouchstart="move('w')">↑</div><div></div>
+  <div class="btn" ontouchstart="move('a')">←</div>
+  <div class="btn" ontouchstart="move('s')">↓</div>
+  <div class="btn" ontouchstart="move('d')">→</div>
+</div>
+<div class="action">
+  <div class="btn" ontouchstart="interact()">E</div>
+  <div class="btn" ontouchstart="toggleFlash()">F</div>
+  <div class="btn" ontouchstart="toggleCrouch()">C</div>
+  <div class="btn" ontouchstart="dropItem()">Q</div>
+</div>
+
+<div id="jumpscare"><div></div></div>
+
+<audio id="amb" loop src="https://cdn.pixabay.com/audio/2022/10/26/audio_1e5d6b0a1f.mp3"></audio>
+<audio id="step" src="https://cdn.pixabay.com/audio/2022/03/15/audio_2a6d58d47d.mp3"></audio>
+<audio id="breath" loop src="https://cdn.pixabay.com/audio/2022/08/31/audio_1f5a9a89f0.mp3"></audio>
+
+<script>
+const p=document.getElementById("player"),
+u=document.getElementById("ultraman"),
+k=document.getElementById("key"),
+b=document.getElementById("bed"),
+e=document.getElementById("exit"),
+f=document.getElementById("flashlight"),
+js=document.getElementById("jumpscare");
+
+const amb=document.getElementById("amb"),
+step=document.getElementById("step"),
+breath=document.getElementById("breath");
+
+let px=50,py=50,ux=300,uy=200;
+let speed=4,hasKey=false,hidden=false,crouch=false,flash=false;
+
+document.body.addEventListener("touchstart",()=>{
+  amb.play();breath.play()
+},{once:true});
+
+document.addEventListener("keydown",x=>{
+  if("wasd".includes(x.key)){move(x.key);step.play()}
+  if(x.key=="e")interact();
+  if(x.key=="f")toggleFlash();
+  if(x.key=="c")toggleCrouch();
+  if(x.key=="q")dropItem();
+});
+
+function move(d){
+  if(d=="w")py-=speed;
+  if(d=="s")py+=speed;
+  if(d=="a")px-=speed;
+  if(d=="d")px+=speed;
+  step.play();
+}
+function toggleFlash(){
+  flash=!flash;
+  f.style.display=flash?"block":"none";
+}
+function toggleCrouch(){
+  crouch=!crouch;
+  p.classList.toggle("crouch");
+}
+function dropItem(){hasKey=false;alert("Item dibuang")}
+function interact(){
+  if(col(p,k)){hasKey=true;k.style.display="none"}
+  if(col(p,b)){hidden=!hidden;p.classList.toggle("hidden")}
+  if(col(p,e)&&hasKey){alert("🎉 KABUR!");location.reload()}
+}
+function col(a,b){
+  let r=a.getBoundingClientRect(),s=b.getBoundingClientRect();
+  return !(r.right<s.left||r.left>s.right||r.bottom<s.top||r.top>s.bottom);
+}
+function game(){
+  p.style.left=px+"px";p.style.top=py+"px";
+  f.style.left=(px-90)+"px";f.style.top=(py-90)+"px";
+
+  ux+=(px-ux)/120;uy+=(py-uy)/120;
+  u.style.left=ux+"px";u.style.top=uy+"px";
+
+  let d=Math.hypot(px-ux,py-uy);
+  breath.volume=Math.min(1,1-d/300);
+
+  if(col(p,u)&&!hidden){
+    js.style.display="flex";
+    setTimeout(()=>location.reload(),1200);
+  }
+  requestAnimationFrame(game);
+}
+game();
+</script>
+</body>
+</html>
